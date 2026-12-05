@@ -13,6 +13,8 @@ window.__ModuleLoader__.load({
       baidu: ['百度千帆 · Baidu', 'https://qianfan.baidubce.com'], zhihu: ['知乎 · Zhihu', 'https://developer.zhihu.com'], 'zhihu-global': ['知乎 · Global', 'https://developer.zhihu.com'], zhipu: ['Zhipu', 'https://open.bigmodel.cn'], kimi: ['Kimi', 'https://api.moonshot.cn'],
       tinyfish: ['TinyFish', 'https://api.search.tinyfish.ai'],
     };
+    // Free access can be quota-limited, require a key or payment method, and change over time.
+    const freeProviders = new Set(['iflow', 'openalex', 'semantic-scholar', 'jina', 'exa', 'tavily', 'firecrawl', 'parallel', 'brave', 'serpapi', 'tinyfish', 'zhihu', 'zhihu-global']);
     const fieldFor = id => `${id.replace(/-/g, '_')}BaseUrl`;
     const anonymousField = id => `${id.replace(/-/g, '_')}Anonymous`;
     const optionalKeys = ['openalex', 'semantic-scholar', 'jina'];
@@ -25,7 +27,7 @@ window.__ModuleLoader__.load({
     const en = {
       baiduHint: 'Baidu standard search accepts up to 72 characters (a Chinese character counts as two).', googleCx: 'Search engine ID', googleCxHint: 'Required Programmable Search Engine ID. CSE is closed to new customers and existing customers must migrate by January 1, 2027.', anonymousHint: 'Anonymous mode uses no API key. A stored key is retained but not sent; save settings to apply.', anonymousKeyHint: 'Anonymous mode is selected. The stored key is retained but will not be sent after saving.', noKeyHint: 'This provider does not use an API key.', nativeFetch: 'Search and page retrieval use the selected provider.', directFetch: 'This provider supports search only. Page retrieval falls back to direct HTTP from this machine; local and intranet addresses may be accessed. Sign-in, JavaScript-only pages and PDF are not supported.', selfHostedHint: 'HTTPS is recommended. HTTP is allowed for self-hosted SearXNG but traffic is unencrypted and can be intercepted or modified.', fetchUrl: 'Fetch base URL', providerUrl: 'Search base URL', anonymous: 'Anonymous', keyed: 'API key', invalidSelfHostedUrl: 'Enter a trusted HTTP or HTTPS URL without credentials, query parameters or a fragment.',
       title: 'Sub Search settings', intro: 'Choose the service used by Sub Search. Save settings and credentials separately.',
-      providerSection: 'Search provider', provider: 'Provider', providerHint: 'Select a search provider. Available page retrieval varies by provider.',
+      providerSection: 'Search provider', provider: 'Provider', providerHint: 'Free access may have limits or an expiry, require an account, key or payment method, and may incur charges afterwards. Terms can change. Page retrieval varies by provider.', freeAvailable: 'Free available', rssAvailable: 'Free with RSS mode',
       free: 'Free mode', freeHint: 'Use Bing RSS without an API key.', rssMode: 'Bing RSS', legacyMode: 'Legacy API',
       freeNotice: 'RSS may return no results and is subject to Microsoft’s usage terms. Page retrieval uses direct HTTP, not Bing.',
       legacyNotice: 'The official Bing Search API was retired in 2025. This mode is only for a compatible proxy; page retrieval uses direct HTTP.',
@@ -53,7 +55,7 @@ window.__ModuleLoader__.load({
     const zh = {
       baiduHint: '百度标准搜索查询最多 72 个字符（一个汉字按两个字符计算）。', googleCx: '搜索引擎 ID', googleCxHint: '必须填写 Programmable Search Engine ID。CSE 已停止向新用户开放，老用户须在 2027 年 1 月 1 日前迁移。', anonymousHint: '匿名模式不使用 API 密钥。已保存的密钥会保留但不会发送；保存设置后生效。', anonymousKeyHint: '已选择匿名模式。已保存的密钥会保留，保存设置后不会发送。', noKeyHint: '此服务商无需 API 密钥。', nativeFetch: '搜索和网页抓取均使用所选服务商。', directFetch: '此服务商仅支持搜索。网页抓取回退到本机直接 HTTP，可访问本机与内网；不支持登录、纯 JavaScript 页面或 PDF。', selfHostedHint: '建议使用 HTTPS。自托管 SearXNG 可使用 HTTP，但传输未加密，可能被截取或篡改。', fetchUrl: '抓取基础 URL', providerUrl: '搜索基础 URL', anonymous: '匿名', keyed: 'API 密钥', invalidSelfHostedUrl: '请输入不含用户信息、查询参数或片段的可信 HTTP 或 HTTPS 地址。',
       title: 'Sub Search设置', intro: '选择 Sub Search 使用的服务。设置与 API 密钥分别保存。',
-      providerSection: '搜索提供商', provider: '提供商', providerHint: '选择搜索提供商；网页抓取能力因服务商而异。',
+      providerSection: '搜索提供商', provider: '提供商', providerHint: '可免费使用可能有额度或期限限制，也可能需要账号、密钥或绑定付款方式；超出额度或试用期后可能收费，具体以服务商为准。抓取能力因服务商而异。', freeAvailable: '可免费', rssAvailable: '启用 RSS 模式可免费',
       free: '免费模式', freeHint: '使用 Bing RSS 搜索，无需 API 密钥。', rssMode: 'Bing RSS', legacyMode: 'Legacy API',
       freeNotice: 'RSS 可能返回空结果，并受微软使用条款限制。网页抓取使用直接 HTTP，而非 Bing 服务。',
       legacyNotice: '微软官方 Bing Search API 已于 2025 年停用。此模式仅供兼容代理使用；网页抓取通过直接 HTTP 提供。',
@@ -227,7 +229,7 @@ window.__ModuleLoader__.load({
             h('form', { onSubmit: save, noValidate: true, 'aria-busy': busy },
               h('section', { className: 'ss-section', 'aria-labelledby': 'ss-provider-title' },
                 h('h3', { className: 'ss-title', id: 'ss-provider-title' }, t('providerSection')),
-                row('ss-provider', t('provider'), t('providerHint'), h('select', { id: 'ss-provider', value: rss ? 'bing' : draft.provider, 'aria-describedby': 'ss-provider-hint', onChange: e => edit('provider', e.target.value), disabled }, h('option', { value: 'iflow' }, 'iFlow'), h('option', { value: 'bing' }, 'Bing'), ...Object.entries(providers).map(([id, [name]]) => h('option', { value: id, key: id }, name)))),
+                row('ss-provider', t('provider'), t('providerHint'), h('select', { id: 'ss-provider', value: rss ? 'bing' : draft.provider, 'aria-describedby': 'ss-provider-hint', onChange: e => edit('provider', e.target.value), disabled }, h('option', { value: 'iflow' }, `iFlow · ${t('freeAvailable')}`), h('option', { value: 'bing' }, `Bing · ${t('rssAvailable')}`), ...Object.entries(providers).map(([id, [name]]) => h('option', { value: id, key: id }, freeProviders.has(id) ? `${name} · ${t('freeAvailable')}` : name)))),
                 (draft.provider === 'bing' || rss || optional) && h('div', { className: 'ss-row ss-switch-row' },
                   h('div', { className: 'ss-copy' }, h('label', { className: 'ss-label', htmlFor: 'ss-free-mode' }, t(optional ? 'anonymous' : 'free')), h('p', { className: 'ss-hint', id: 'ss-free-hint' }, t(optional ? 'anonymousHint' : 'freeHint'))),
                   h('div', { className: 'ss-mode' }, h('span', { className: 'ss-badge', 'aria-hidden': true }, t(optional ? (free ? 'anonymous' : 'keyed') : (rss ? 'rssMode' : 'legacyMode'))), h('button', { type: 'button', id: 'ss-free-mode', className: 'ss-switch', role: 'switch', 'aria-label': t(optional ? 'anonymous' : 'free'), 'aria-checked': free, 'aria-describedby': 'ss-free-hint', disabled, onClick: () => optional ? edit(anonymousField(draft.provider), !free) : edit('provider', rss ? 'bing' : 'bing-rss') }, h('span', { className: 'ss-switch-thumb', 'aria-hidden': true })))),

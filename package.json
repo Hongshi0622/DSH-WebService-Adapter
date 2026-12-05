@@ -1,6 +1,6 @@
 {
   "name": "@local/sub-search",
-  "version": "1.0.0",
+  "version": "1.0.1-rc1",
   "private": true,
   "dependencies": { "@deepseek-ai/schemastery": "~3.19.0", "saxes": "^6.0.0" },
   "peerDependencies": { "@deepseek-ai/dsh-web-fetch-http": "0.2.2-rc.5" },
