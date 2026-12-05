@@ -4,12 +4,28 @@ window.__ModuleLoader__.load({
     const React = require('react');
     const h = React.createElement;
     const NS = 'settings.subSearch';
-    const refs = { iflow: 'SUB_SEARCH_IFLOW', bing: 'SUB_SEARCH_BING' };
-    const toDraft = value => ({ provider: value.provider || 'iflow', iflowBaseUrl: value.iflowBaseUrl || '', bingBaseUrl: value.bingBaseUrl || '', bingRssBaseUrl: value.bingRssBaseUrl || '', maxResults: String(value.maxResults ?? 10) });
+    const providers = {
+      searxng: ['SearXNG', 'http://127.0.0.1:8080'], openalex: ['OpenAlex', 'https://api.openalex.org'],
+      'semantic-scholar': ['Semantic Scholar', 'https://api.semanticscholar.org'], jina: ['Jina', 'https://s.jina.ai'],
+      exa: ['Exa', 'https://api.exa.ai'], tavily: ['Tavily', 'https://api.tavily.com'],
+      firecrawl: ['Firecrawl', 'https://api.firecrawl.dev'], parallel: ['Parallel', 'https://api.parallel.ai'],
+      brave: ['Brave', 'https://api.search.brave.com'], serpapi: ['SerpApi', 'https://serpapi.com'], you: ['You.com', 'https://ydc-index.io'], 'google-cse': ['Google CSE (Legacy)', 'https://customsearch.googleapis.com'], perplexity: ['Perplexity', 'https://api.perplexity.ai'],
+      baidu: ['百度千帆 · Baidu', 'https://qianfan.baidubce.com'], zhihu: ['知乎 · Zhihu', 'https://developer.zhihu.com'], 'zhihu-global': ['知乎 · Global', 'https://developer.zhihu.com'], zhipu: ['Zhipu', 'https://open.bigmodel.cn'], kimi: ['Kimi', 'https://api.moonshot.cn'],
+      tinyfish: ['TinyFish', 'https://api.search.tinyfish.ai'],
+    };
+    const fieldFor = id => `${id.replace(/-/g, '_')}BaseUrl`;
+    const anonymousField = id => `${id.replace(/-/g, '_')}Anonymous`;
+    const optionalKeys = ['openalex', 'semantic-scholar', 'jina'];
+    const nativeFetch = ['iflow', 'jina', 'exa', 'tavily', 'firecrawl', 'parallel', 'zhipu', 'kimi', 'tinyfish'];
+    const refs = { iflow: 'SUB_SEARCH_IFLOW', bing: 'SUB_SEARCH_BING', ...Object.fromEntries(Object.keys(providers).filter(id => id !== 'searxng').map(id => [id, `SUB_SEARCH_${id.toUpperCase().replace(/-/g, '_')}`])), 'zhihu-global': 'SUB_SEARCH_ZHIHU' };
+    const defaults = Object.fromEntries(Object.entries(providers).map(([id, [, url]]) => [fieldFor(id), url]));
+    Object.assign(defaults, { jinaFetchBaseUrl: 'https://r.jina.ai', tinyfishFetchBaseUrl: 'https://api.fetch.tinyfish.ai' });
+    const toDraft = value => ({ provider: value.provider || 'iflow', googleCx: value.googleCx ?? '', iflowBaseUrl: value.iflowBaseUrl || '', bingBaseUrl: value.bingBaseUrl || '', bingRssBaseUrl: value.bingRssBaseUrl || '', ...Object.fromEntries(Object.entries(defaults).map(([field, fallback]) => [field, value[field] ?? fallback])), ...Object.fromEntries(optionalKeys.map(id => [anonymousField(id), value[anonymousField(id)] ?? true])), maxResults: String(value.maxResults ?? 10) });
     function unwrap(response) { if (!response.ok) throw new Error(response.error?.message || 'Remote operation failed'); return response.value; }
     const en = {
+      baiduHint: 'Baidu standard search accepts up to 72 characters (a Chinese character counts as two).', googleCx: 'Search engine ID', googleCxHint: 'Required Programmable Search Engine ID. CSE is closed to new customers and existing customers must migrate by January 1, 2027.', anonymousHint: 'Anonymous mode uses no API key. A stored key is retained but not sent; save settings to apply.', anonymousKeyHint: 'Anonymous mode is selected. The stored key is retained but will not be sent after saving.', noKeyHint: 'This provider does not use an API key.', nativeFetch: 'Search and page retrieval use the selected provider.', directFetch: 'This provider supports search only. Page retrieval falls back to direct HTTP from this machine; local and intranet addresses may be accessed. Sign-in, JavaScript-only pages and PDF are not supported.', selfHostedHint: 'HTTPS is recommended. HTTP is allowed for self-hosted SearXNG but traffic is unencrypted and can be intercepted or modified.', fetchUrl: 'Fetch base URL', providerUrl: 'Search base URL', anonymous: 'Anonymous', keyed: 'API key', invalidSelfHostedUrl: 'Enter a trusted HTTP or HTTPS URL without credentials, query parameters or a fragment.',
       title: 'Sub Search settings', intro: 'Choose the service used by Sub Search. Save settings and credentials separately.',
-      providerSection: 'Search provider', provider: 'Provider', providerHint: 'iFlow supports search and page extraction. Bing offers RSS and Legacy API compatibility.',
+      providerSection: 'Search provider', provider: 'Provider', providerHint: 'Select a search provider. Available page retrieval varies by provider.',
       free: 'Free mode', freeHint: 'Use Bing RSS without an API key.', rssMode: 'Bing RSS', legacyMode: 'Legacy API',
       freeNotice: 'RSS may return no results and is subject to Microsoft’s usage terms. Page retrieval uses direct HTTP, not Bing.',
       legacyNotice: 'The official Bing Search API was retired in 2025. This mode is only for a compatible proxy; page retrieval uses direct HTTP.',
@@ -35,8 +51,9 @@ window.__ModuleLoader__.load({
       localFetchHint: 'In Bing modes, direct HTTP retrieval can access local and intranet addresses. It does not support sign-in, JavaScript-only pages or PDF.',
     };
     const zh = {
+      baiduHint: '百度标准搜索查询最多 72 个字符（一个汉字按两个字符计算）。', googleCx: '搜索引擎 ID', googleCxHint: '必须填写 Programmable Search Engine ID。CSE 已停止向新用户开放，老用户须在 2027 年 1 月 1 日前迁移。', anonymousHint: '匿名模式不使用 API 密钥。已保存的密钥会保留但不会发送；保存设置后生效。', anonymousKeyHint: '已选择匿名模式。已保存的密钥会保留，保存设置后不会发送。', noKeyHint: '此服务商无需 API 密钥。', nativeFetch: '搜索和网页抓取均使用所选服务商。', directFetch: '此服务商仅支持搜索。网页抓取回退到本机直接 HTTP，可访问本机与内网；不支持登录、纯 JavaScript 页面或 PDF。', selfHostedHint: '建议使用 HTTPS。自托管 SearXNG 可使用 HTTP，但传输未加密，可能被截取或篡改。', fetchUrl: '抓取基础 URL', providerUrl: '搜索基础 URL', anonymous: '匿名', keyed: 'API 密钥', invalidSelfHostedUrl: '请输入不含用户信息、查询参数或片段的可信 HTTP 或 HTTPS 地址。',
       title: 'Sub Search设置', intro: '选择 Sub Search 使用的服务。设置与 API 密钥分别保存。',
-      providerSection: '搜索提供商', provider: '提供商', providerHint: 'iFlow 支持搜索与正文提取；Bing 提供 RSS 搜索及 Legacy API 兼容模式。',
+      providerSection: '搜索提供商', provider: '提供商', providerHint: '选择搜索提供商；网页抓取能力因服务商而异。',
       free: '免费模式', freeHint: '使用 Bing RSS 搜索，无需 API 密钥。', rssMode: 'Bing RSS', legacyMode: 'Legacy API',
       freeNotice: 'RSS 可能返回空结果，并受微软使用条款限制。网页抓取使用直接 HTTP，而非 Bing 服务。',
       legacyNotice: '微软官方 Bing Search API 已于 2025 年停用。此模式仅供兼容代理使用；网页抓取通过直接 HTTP 提供。',
@@ -146,8 +163,10 @@ window.__ModuleLoader__.load({
           const conflict = dirty && snapshot.revision !== baseRevision;
           const locked = busy || credentialBusy;
           const disabled = !snapshot.writable || locked;
-          const free = draft.provider === 'bing-rss';
-          const providerName = draft.provider === 'iflow' ? 'iFlow' : free ? 'Bing RSS' : 'Bing Legacy';
+          const rss = draft.provider === 'bing-rss';
+          const optional = optionalKeys.includes(draft.provider);
+          const free = rss || draft.provider === 'searxng' || (optional && draft[anonymousField(draft.provider)]);
+          const providerName = draft.provider === 'iflow' ? 'iFlow' : rss ? 'Bing RSS' : draft.provider === 'bing' ? 'Bing Legacy' : providers[draft.provider]?.[0] || draft.provider;
           const info = infos && infos[refs[draft.provider]];
           const keyDisabled = free || credentialState !== 'ready' || !info || !info.writable || locked;
           const edit = (field, value) => {
@@ -160,13 +179,16 @@ window.__ModuleLoader__.load({
             if (disabled || conflict) return;
             const n = Number(draft.maxResults);
             if (!/^[0-9]+$/.test(draft.maxResults) || !Number.isSafeInteger(n) || n < 1 || n > 50) { setInvalid('maxResults'); setNotice({ kind: 'error', text: t('invalidCount') }); return; }
-            for (const field of ['iflowBaseUrl', 'bingBaseUrl', 'bingRssBaseUrl']) {
+            if (draft.provider === 'google-cse' && !draft.googleCx.trim()) { setInvalid('googleCx'); setNotice({ kind: 'error', text: t('googleCxHint') }); return; }
+            for (const field of ['iflowBaseUrl', 'bingBaseUrl', 'bingRssBaseUrl', ...Object.keys(defaults)]) {
               try {
                 const url = new URL(draft[field]);
-                if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw new Error();
+                if ((url.protocol !== 'https:' && !(field === 'searxngBaseUrl' && url.protocol === 'http:')) || url.username || url.password || url.search || url.hash) throw new Error();
               } catch (_) {
-                const label = { iflowBaseUrl: 'iflowUrl', bingBaseUrl: 'bingUrl', bingRssBaseUrl: 'rssUrl' }[field];
-                setInvalid(field); setNotice({ kind: 'error', text: `${t(label)}: ${t('invalidUrl')}` }); return;
+                const owner = field === 'iflowBaseUrl' ? 'iflow' : field === 'bingBaseUrl' ? 'bing' : field === 'bingRssBaseUrl' ? 'bing-rss' : field === 'jinaFetchBaseUrl' ? 'jina' : field === 'tinyfishFetchBaseUrl' ? 'tinyfish' : Object.keys(providers).find(id => fieldFor(id) === field);
+                const label = { iflowBaseUrl: 'iflowUrl', bingBaseUrl: 'bingUrl', bingRssBaseUrl: 'rssUrl', jinaFetchBaseUrl: 'fetchUrl', tinyfishFetchBaseUrl: 'fetchUrl' }[field] || 'providerUrl';
+                if (owner && owner !== draft.provider) { setDraft(previous => ({ ...previous, provider: owner })); setKey(''); setKeyNotice(null); }
+                setInvalid(field); setNotice({ kind: 'error', text: `${owner || ''} · ${t(label)}: ${t(field === 'searxngBaseUrl' ? 'invalidSelfHostedUrl' : 'invalidUrl')}` }); return;
               }
             }
             setBusy(true); setNotice(null); setInvalid(null);
@@ -195,24 +217,27 @@ window.__ModuleLoader__.load({
             finally { if (mounted.current) setCredentialBusy(false); }
           };
           const row = (id, label, hint, control) => h('div', { className: 'ss-row' }, h('div', { className: 'ss-copy' }, h('label', { className: 'ss-label', htmlFor: id }, label), hint && h('p', { className: 'ss-hint', id: `${id}-hint` }, hint)), h('div', { className: 'ss-control' }, control));
-          const urlField = draft.provider === 'iflow' ? 'iflowBaseUrl' : free ? 'bingRssBaseUrl' : 'bingBaseUrl';
-          const urlLabel = draft.provider === 'iflow' ? 'iflowUrl' : free ? 'rssUrl' : 'bingUrl';
-          const guide = draft.provider === 'iflow' ? ['iflowLink', 'https://platform.iflow.cn/docs/web-search'] : free ? ['rssLink', 'https://www.bing.com/search?q=example&format=rss'] : ['legacyLink', 'https://learn.microsoft.com/en-us/lifecycle/announcements/bing-search-api-retirement'];
+          const urlField = draft.provider === 'iflow' ? 'iflowBaseUrl' : rss ? 'bingRssBaseUrl' : draft.provider === 'bing' ? 'bingBaseUrl' : fieldFor(draft.provider);
+          const urlLabel = draft.provider === 'iflow' ? 'iflowUrl' : rss ? 'rssUrl' : draft.provider === 'bing' ? 'bingUrl' : 'providerUrl';
+          const guide = draft.provider === 'iflow' ? ['iflowLink', 'https://platform.iflow.cn/docs/web-search'] : rss ? ['rssLink', 'https://www.bing.com/search?q=example&format=rss'] : draft.provider === 'bing' ? ['legacyLink', 'https://learn.microsoft.com/en-us/lifecycle/announcements/bing-search-api-retirement'] : null;
+          const fetchField = draft.provider === 'jina' ? 'jinaFetchBaseUrl' : draft.provider === 'tinyfish' ? 'tinyfishFetchBaseUrl' : null;
           return shell(h(React.Fragment, null,
             !snapshot.writable && h('p', { className: 'ss-banner', role: 'status' }, t('readOnly')),
             conflict && h('div', { className: 'ss-banner', role: 'alert' }, h('span', null, t('conflict')), h('button', { type: 'button', onClick: discard, disabled: locked }, t('discard'))),
             h('form', { onSubmit: save, noValidate: true, 'aria-busy': busy },
               h('section', { className: 'ss-section', 'aria-labelledby': 'ss-provider-title' },
                 h('h3', { className: 'ss-title', id: 'ss-provider-title' }, t('providerSection')),
-                row('ss-provider', t('provider'), t('providerHint'), h('select', { id: 'ss-provider', value: draft.provider === 'iflow' ? 'iflow' : 'bing', 'aria-describedby': 'ss-provider-hint', onChange: e => edit('provider', e.target.value), disabled }, h('option', { value: 'iflow' }, 'iFlow'), h('option', { value: 'bing' }, 'Bing'))),
-                draft.provider !== 'iflow' && h('div', { className: 'ss-row ss-switch-row' },
-                  h('div', { className: 'ss-copy' }, h('label', { className: 'ss-label', htmlFor: 'ss-free-mode' }, t('free')), h('p', { className: 'ss-hint', id: 'ss-free-hint' }, t('freeHint'))),
-                  h('div', { className: 'ss-mode' }, h('span', { className: 'ss-badge', 'aria-hidden': true }, t(free ? 'rssMode' : 'legacyMode')), h('button', { type: 'button', id: 'ss-free-mode', className: 'ss-switch', role: 'switch', 'aria-label': t('free'), 'aria-checked': free, 'aria-describedby': 'ss-free-hint', disabled, onClick: () => edit('provider', free ? 'bing' : 'bing-rss') }, h('span', { className: 'ss-switch-thumb', 'aria-hidden': true })))),
-                h('div', { className: 'ss-note' }, h('p', { className: 'ss-hint' }, t(draft.provider === 'iflow' ? 'iflowNotice' : free ? 'freeNotice' : 'legacyNotice')), h('a', { href: guide[1], target: '_blank', rel: 'noopener noreferrer' }, t(guide[0])))),
+                row('ss-provider', t('provider'), t('providerHint'), h('select', { id: 'ss-provider', value: rss ? 'bing' : draft.provider, 'aria-describedby': 'ss-provider-hint', onChange: e => edit('provider', e.target.value), disabled }, h('option', { value: 'iflow' }, 'iFlow'), h('option', { value: 'bing' }, 'Bing'), ...Object.entries(providers).map(([id, [name]]) => h('option', { value: id, key: id }, name)))),
+                (draft.provider === 'bing' || rss || optional) && h('div', { className: 'ss-row ss-switch-row' },
+                  h('div', { className: 'ss-copy' }, h('label', { className: 'ss-label', htmlFor: 'ss-free-mode' }, t(optional ? 'anonymous' : 'free')), h('p', { className: 'ss-hint', id: 'ss-free-hint' }, t(optional ? 'anonymousHint' : 'freeHint'))),
+                  h('div', { className: 'ss-mode' }, h('span', { className: 'ss-badge', 'aria-hidden': true }, t(optional ? (free ? 'anonymous' : 'keyed') : (rss ? 'rssMode' : 'legacyMode'))), h('button', { type: 'button', id: 'ss-free-mode', className: 'ss-switch', role: 'switch', 'aria-label': t(optional ? 'anonymous' : 'free'), 'aria-checked': free, 'aria-describedby': 'ss-free-hint', disabled, onClick: () => optional ? edit(anonymousField(draft.provider), !free) : edit('provider', rss ? 'bing' : 'bing-rss') }, h('span', { className: 'ss-switch-thumb', 'aria-hidden': true })))),
+                h('div', { className: 'ss-note' }, h('p', { className: 'ss-hint' }, t(draft.provider === 'iflow' ? 'iflowNotice' : rss ? 'freeNotice' : draft.provider === 'bing' ? 'legacyNotice' : nativeFetch.includes(draft.provider) ? 'nativeFetch' : 'directFetch')), draft.provider === 'baidu' && h('p', { className: 'ss-hint' }, t('baiduHint')), guide && h('a', { href: guide[1], target: '_blank', rel: 'noopener noreferrer' }, t(guide[0])))),
               h('section', { className: 'ss-section', 'aria-labelledby': 'ss-connection-title' },
                 h('h3', { className: 'ss-title', id: 'ss-connection-title' }, t('connectionSection')),
                 h('div', { className: 'ss-panel' },
-                  row('ss-base-url', t(urlLabel), t(free ? 'rssUrlHint' : 'urlHint'), h('input', { id: 'ss-base-url', type: 'url', spellCheck: false, autoComplete: 'off', required: true, value: draft[urlField], onChange: e => edit(urlField, e.target.value), disabled, 'aria-describedby': 'ss-base-url-hint', 'aria-invalid': invalid === urlField })),
+                  row('ss-base-url', t(urlLabel), t(draft.provider === 'searxng' ? 'selfHostedHint' : rss ? 'rssUrlHint' : 'urlHint'), h('input', { id: 'ss-base-url', type: 'url', spellCheck: false, autoComplete: 'off', required: true, value: draft[urlField], onChange: e => edit(urlField, e.target.value), disabled, 'aria-describedby': 'ss-base-url-hint', 'aria-invalid': invalid === urlField })),
+                  draft.provider === 'google-cse' && row('ss-google-cx', t('googleCx'), t('googleCxHint'), h('input', { id: 'ss-google-cx', type: 'text', value: draft.googleCx, onChange: e => edit('googleCx', e.target.value), disabled, 'aria-describedby': 'ss-google-cx-hint', 'aria-invalid': invalid === 'googleCx' })),
+                  fetchField && row('ss-fetch-url', t('fetchUrl'), t('urlHint'), h('input', { id: 'ss-fetch-url', type: 'url', spellCheck: false, autoComplete: 'off', required: true, value: draft[fetchField], onChange: e => edit(fetchField, e.target.value), disabled, 'aria-describedby': 'ss-fetch-url-hint', 'aria-invalid': invalid === fetchField })),
                   row('ss-count', t('count'), t('countHint'), h('input', { id: 'ss-count', type: 'number', min: 1, max: 50, step: 1, inputMode: 'numeric', required: true, value: draft.maxResults, onChange: e => edit('maxResults', e.target.value), disabled, 'aria-describedby': 'ss-count-hint', 'aria-invalid': invalid === 'maxResults' }))),
                 feedback(notice, 'ss-settings-feedback'),
                 h('div', { className: 'ss-actions' }, dirty && h('span', { className: 'ss-hint' }, t('unsaved')), h('button', { type: 'button', disabled: locked || (!dirty && !conflict), onClick: discard }, t('discard')), h('button', { type: 'submit', className: 'ss-primary', disabled: disabled || conflict || !dirty }, t(busy ? 'saving' : 'save'))))),
@@ -220,14 +245,14 @@ window.__ModuleLoader__.load({
               h('h3', { className: 'ss-title', id: 'ss-key-title' }, t('keySection')),
               h('div', { className: 'ss-panel' }, h('div', { className: 'ss-key-field' },
                 h('div', { className: 'ss-key-head' }, h('label', { className: 'ss-label', htmlFor: 'ss-api-key' }, `${providerName} · ${t('key')}`), (free || (credentialState === 'ready' && info)) && h('span', { className: 'ss-badge' }, t(free ? 'notRequired' : info.configured ? 'configured' : 'missing'))),
-                h('p', { className: 'ss-hint', id: 'ss-key-hint' }, t(free ? 'freeKeyHint' : 'keyHint')),
+                h('p', { className: 'ss-hint', id: 'ss-key-hint' }, t(rss ? 'freeKeyHint' : draft.provider === 'searxng' ? 'noKeyHint' : free ? 'anonymousKeyHint' : 'keyHint')),
                 !free && credentialState === 'loading' && h('p', { className: 'ss-hint', role: 'status' }, t('credentialLoading')),
                 !free && credentialState === 'error' && h('div', { className: 'ss-actions' }, h('p', { className: 'ss-inline-error', role: 'alert' }, t('credentialError')), h('button', { type: 'button', onClick: () => { void refreshCredentials(); }, disabled: locked }, t('retry'))),
                 !free && info && !info.writable && h('p', { className: 'ss-hint' }, t('keyReadOnly')),
                 h('input', { id: 'ss-api-key', type: 'password', autoComplete: 'new-password', spellCheck: false, value: key, placeholder: free ? '' : t(info?.configured ? 'keyConfiguredPlaceholder' : 'keyPlaceholder'), 'aria-describedby': 'ss-key-hint', onChange: e => { setKey(e.target.value); setKeyNotice(null); }, disabled: keyDisabled }),
                 !free && h('div', { className: 'ss-actions' }, h('button', { type: 'button', disabled: keyDisabled || !info?.configured, onClick: () => { void changeKey(true); } }, t('removeKey')), h('button', { type: 'button', disabled: keyDisabled || !key.trim(), onClick: () => { void changeKey(false); } }, t(credentialBusy ? 'saving' : 'saveKey'))),
                 feedback(keyNotice, 'ss-key-feedback')))),
-            h('section', { className: 'ss-section', 'aria-labelledby': 'ss-activation-title' }, h('h3', { className: 'ss-title', id: 'ss-activation-title' }, t('activationSection')), h('p', { className: 'ss-hint' }, t('activationHint')), draft.provider !== 'iflow' && h('p', { className: 'ss-hint' }, t('localFetchHint')))));
+            h('section', { className: 'ss-section', 'aria-labelledby': 'ss-activation-title' }, h('h3', { className: 'ss-title', id: 'ss-activation-title' }, t('activationSection')), h('p', { className: 'ss-hint' }, t('activationHint')), !nativeFetch.includes(draft.provider) && h('p', { className: 'ss-hint' }, t('directFetch')))));
         }
         ctx.slots.inject('settings.section', () => ctx.slots.register({ name: 'settings.section', id: 'sub-search', order: 100, label: () => t('title'), locale: NS }, Section));
       },
