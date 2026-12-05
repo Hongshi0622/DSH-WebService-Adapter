@@ -22,6 +22,8 @@ window.__ModuleLoader__.load({
     const refs = { iflow: 'SUB_SEARCH_IFLOW', bing: 'SUB_SEARCH_BING', ...Object.fromEntries(Object.keys(providers).filter(id => id !== 'searxng').map(id => [id, `SUB_SEARCH_${id.toUpperCase().replace(/-/g, '_')}`])), 'zhihu-global': 'SUB_SEARCH_ZHIHU' };
     const defaults = Object.fromEntries(Object.entries(providers).map(([id, [, url]]) => [fieldFor(id), url]));
     Object.assign(defaults, { jinaFetchBaseUrl: 'https://r.jina.ai', tinyfishFetchBaseUrl: 'https://api.fetch.tinyfish.ai' });
+    // Keep in sync with the Host Config schema: explicit values, not inherited overrides.
+    const schemaDefaults = { provider: 'iflow', googleCx: '', iflowBaseUrl: 'https://platform.iflow.cn', bingBaseUrl: 'https://api.bing.microsoft.com', bingRssBaseUrl: 'https://www.bing.com', ...defaults, ...Object.fromEntries(optionalKeys.map(id => [anonymousField(id), true])), maxResults: 10 };
     const toDraft = value => ({ provider: value.provider || 'iflow', googleCx: value.googleCx ?? '', iflowBaseUrl: value.iflowBaseUrl || '', bingBaseUrl: value.bingBaseUrl || '', bingRssBaseUrl: value.bingRssBaseUrl || '', ...Object.fromEntries(Object.entries(defaults).map(([field, fallback]) => [field, value[field] ?? fallback])), ...Object.fromEntries(optionalKeys.map(id => [anonymousField(id), value[anonymousField(id)] ?? true])), maxResults: String(value.maxResults ?? 10) });
     function unwrap(response) { if (!response.ok) throw new Error(response.error?.message || 'Remote operation failed'); return response.value; }
     const en = {
@@ -51,6 +53,8 @@ window.__ModuleLoader__.load({
       conflict: 'Settings changed elsewhere. Discard changes to load the latest values before editing again.', unsaved: 'Unsaved changes',
       activationSection: 'Use in Harness', activationHint: 'After saving, open Plugins → Web search and fetch and select Sub Search for Web Search and Web Fetch.',
       localFetchHint: 'In Bing modes, direct HTTP retrieval can access local and intranet addresses. It does not support sign-in, JavaScript-only pages or PDF.',
+      keyOwnerMismatch: 'This unsaved key was entered for another provider. Edit it before saving for the selected provider.', resetRejected: 'The Host rejected the restore. It may be blocked by a higher-layer override or invalid configuration; the service does not provide a more specific reason. Your draft is retained.', resetUnavailable: 'Settings are unavailable or read-only. Your draft is retained.', resetUnexpected: 'The restore could not be verified and settings may already have changed. Reload and check the current settings before retrying; your draft is retained until you leave.',
+      reset: 'Restore defaults', resetTitle: 'Restore default settings?', resetExplain: 'Saved settings and unsaved settings drafts shown below will be replaced by plugin defaults. Higher-layer overrides may prevent saving.', resetKeys: 'No API keys will be deleted or changed. Any unsaved key input is retained; check the selected provider before saving it.', resetSaved: 'Current effective value', resetDraft: 'Unsaved draft', resetAfter: 'Default', resetNone: 'No settings differ from the defaults.', resetCancel: 'Cancel', resetConfirm: 'Restore defaults', resetDone: 'Defaults restored.', resetFailed: 'Defaults could not be restored. Your draft is retained; settings may have changed or a higher layer may override them.', resetChanged: 'Settings changed elsewhere. Close this dialog and discard changes to review the latest values.', resetOn: 'On', resetOff: 'Off', empty: '(empty)',
     };
     const zh = {
       baiduHint: '百度标准搜索查询最多 72 个字符（一个汉字按两个字符计算）。', googleCx: '搜索引擎 ID', googleCxHint: '必须填写 Programmable Search Engine ID。CSE 已停止向新用户开放，老用户须在 2027 年 1 月 1 日前迁移。', anonymousHint: '匿名模式不使用 API 密钥。已保存的密钥会保留但不会发送；保存设置后生效。', anonymousKeyHint: '已选择匿名模式。已保存的密钥会保留，保存设置后不会发送。', noKeyHint: '此服务商无需 API 密钥。', nativeFetch: '搜索和网页抓取均使用所选服务商。', directFetch: '此服务商仅支持搜索。网页抓取回退到本机直接 HTTP，可访问本机与内网；不支持登录、纯 JavaScript 页面或 PDF。', selfHostedHint: '建议使用 HTTPS。自托管 SearXNG 可使用 HTTP，但传输未加密，可能被截取或篡改。', fetchUrl: '抓取基础 URL', providerUrl: '搜索基础 URL', anonymous: '匿名', keyed: 'API 密钥', invalidSelfHostedUrl: '请输入不含用户信息、查询参数或片段的可信 HTTP 或 HTTPS 地址。',
@@ -79,6 +83,8 @@ window.__ModuleLoader__.load({
       conflict: '设置已在其他位置更改。请先放弃更改以加载最新设置，再继续编辑。', unsaved: '有未保存的更改',
       activationSection: '在 Harness 中使用', activationHint: '保存后，进入“插件 → 网页搜索与抓取”，将 Web Search 和 Web Fetch 的提供商都设为 Sub Search。',
       localFetchHint: 'Bing 模式的直接 HTTP 抓取可访问本机与内网，不支持需要登录、JavaScript 的页面或 PDF。',
+      keyOwnerMismatch: '此未保存密钥原本输入给其他提供商。请先修改，再为当前提供商保存。', resetRejected: 'Host 拒绝了恢复，可能受到上层覆盖或配置校验限制；服务未提供更具体原因。草稿已保留。', resetUnavailable: '设置不可用或为只读，草稿已保留。', resetUnexpected: '无法确认恢复结果，设置可能已发生变化。请重新加载并检查当前设置后再试；离开页面前草稿会保留。',
+      reset: '恢复默认', resetTitle: '恢复默认设置？', resetExplain: '以下已保存设置及未保存的设置草稿将被恢复为插件默认值。上层覆盖可能导致保存被拒绝。', resetKeys: '不会删除或更改任何 API 密钥。未保存的密钥输入会保留；保存密钥前请确认所选提供商。', resetSaved: '当前生效值', resetDraft: '未保存草稿', resetAfter: '默认值', resetNone: '设置与默认值没有差异。', resetCancel: '取消', resetConfirm: '恢复默认', resetDone: '已恢复默认值。', resetFailed: '恢复默认失败，草稿已保留；设置可能已更改或受到上层覆盖。', resetChanged: '设置已在其他位置更改。请关闭弹窗并放弃更改，以查看最新值。', resetOn: '开启', resetOff: '关闭', empty: '（空）',
     };
     // Row spacing and typography follow General settings; grouped fields follow
     // the official WebSearchCard. Controls remain local: no Client runtime imports.
@@ -107,6 +113,8 @@ window.__ModuleLoader__.load({
 .sub-search-page .ss-feedback{margin-top:12px;font-size:12px;line-height:18px;overflow-wrap:anywhere}.sub-search-page .ss-error{color:var(--dsw-alias-state-error-primary)}.sub-search-page .ss-success{color:var(--dsw-alias-state-success-primary)}
 .sub-search-page .ss-inline-error{margin-top:6px;font-size:12px;line-height:18px;color:var(--dsw-alias-state-error-primary)}
 .sub-search-page .ss-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 12px;margin-bottom:16px;border:.5px solid var(--dsw-alias-border-l2);border-radius:6px;font-size:12px;line-height:18px;color:var(--dsw-alias-state-warn-primary)}
+.sub-search-page .ss-dialog{width:min(600px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:24px;border:.5px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);box-shadow:0 12px 40px var(--dsw-alias-border-l2)}
+.sub-search-page .ss-dialog::backdrop{background:color-mix(in srgb,var(--dsw-alias-label-primary) 45%,transparent)}.sub-search-page .ss-dialog h3{font-size:16px;line-height:24px;margin-bottom:12px}.sub-search-page .ss-dialog p+p{margin-top:8px}.sub-search-page .ss-diffs{margin:16px 0;padding:0;list-style:none}.sub-search-page .ss-diffs li{padding:8px 0;border-bottom:.5px solid var(--dsw-alias-border-l2);overflow-wrap:anywhere}.sub-search-page .ss-diffs strong{display:block}.sub-search-page .ss-diffs div{font-size:12px;color:var(--dsw-alias-label-secondary)}
 @media(hover:hover){.sub-search-page button:hover:not(:disabled):not(.ss-primary):not(.ss-switch){background:var(--dsw-alias-bg-layer-2)}}
 @media(max-width:560px){.sub-search-page .ss-row{align-items:stretch;flex-direction:column;gap:10px}.sub-search-page .ss-control{width:100%;min-width:0}.sub-search-page .ss-switch-row{flex-direction:row;align-items:center}.sub-search-page .ss-panel{padding:0 12px}.sub-search-page .ss-actions{justify-content:flex-start}.sub-search-page .ss-actions .ss-hint{width:100%}}
 @media(prefers-reduced-motion:reduce){.sub-search-page .ss-switch-thumb{transition:none}}
@@ -123,6 +131,7 @@ window.__ModuleLoader__.load({
           const [base, setBase] = React.useState(null);
           const [baseRevision, setBaseRevision] = React.useState(undefined);
           const [key, setKey] = React.useState('');
+          const [keyOwner, setKeyOwner] = React.useState(null);
           const [infos, setInfos] = React.useState(null);
           const [credentialState, setCredentialState] = React.useState('loading');
           const [notice, setNotice] = React.useState(null);
@@ -130,6 +139,16 @@ window.__ModuleLoader__.load({
           const [invalid, setInvalid] = React.useState(null);
           const [busy, setBusy] = React.useState(false);
           const [credentialBusy, setCredentialBusy] = React.useState(false);
+          const [resetPreview, setResetPreview] = React.useState(null);
+          const dialogRef = React.useRef(null);
+          const resetButton = React.useRef(null);
+          React.useEffect(() => {
+            if (!resetPreview) return;
+            const dialog = dialogRef.current;
+            dialog?.showModal();
+            return () => { if (dialog?.open) dialog.close(); resetButton.current?.focus(); };
+          }, [resetPreview]);
+          React.useEffect(() => { if (snapshot.status !== 'ready') setResetPreview(null); }, [snapshot.status]);
           const mounted = React.useRef(false);
           const credentialSequence = React.useRef(0);
           const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(base);
@@ -141,8 +160,8 @@ window.__ModuleLoader__.load({
           // Do not overwrite a staged edit with an external update; fence writes to
           // the revision the user actually started editing.
           React.useEffect(() => {
-            if (snapshot.status === 'ready' && snapshot.value && !busy && (draft === null || (!dirty && snapshot.revision !== baseRevision))) adopt(snapshot);
-          }, [snapshot, draft, dirty, baseRevision, busy]);
+            if (snapshot.status === 'ready' && snapshot.value && !busy && !resetPreview && (draft === null || (!dirty && snapshot.revision !== baseRevision))) adopt(snapshot);
+          }, [snapshot, draft, dirty, baseRevision, busy, resetPreview]);
           const refreshCredentials = React.useCallback(async () => {
             const sequence = ++credentialSequence.current;
             if (mounted.current) setCredentialState('loading');
@@ -204,8 +223,38 @@ window.__ModuleLoader__.load({
             } catch (_) { if (mounted.current) setNotice({ kind: 'error', text: t('failed') }); }
             finally { if (mounted.current) setBusy(false); }
           };
+          const openReset = () => {
+            if (disabled || conflict) return;
+            const current = form.getSnapshot();
+            if (current.status !== 'ready' || current.revision !== snapshot.revision) { setNotice({ kind: 'error', text: t('resetChanged') }); return; }
+            setNotice(null);
+            setResetPreview({ revision: current.revision, saved: toDraft(current.value), draft: { ...draft } });
+          };
+          const restoreDefaults = async () => {
+            if (!resetPreview || busy || !snapshot.writable) return;
+            const current = form.getSnapshot();
+            if (current.status !== 'ready' || !current.writable) { setNotice({ kind: 'error', text: t('resetUnavailable') }); return; }
+            if (current.revision !== resetPreview.revision) { setNotice({ kind: 'error', text: t('resetChanged') }); return; }
+            const target = toDraft(schemaDefaults);
+            const ops = Object.entries(schemaDefaults).filter(([field]) => resetPreview.saved[field] !== target[field]).map(([field, value]) => ({ op: 'set', path: [field], value }));
+            setBusy(true); setNotice(null);
+            try {
+              const accepted = ops.length ? await form.mutate(ops, resetPreview.revision) : true;
+              if (!mounted.current) return;
+              const latest = form.getSnapshot();
+              if (!accepted) {
+                const reason = latest.status !== 'ready' || !latest.writable ? 'resetUnavailable' : latest.revision !== resetPreview.revision ? 'resetChanged' : 'resetRejected';
+                setNotice({ kind: 'error', text: t(reason) }); return;
+              }
+              if (latest.status !== 'ready' || Object.keys(schemaDefaults).some(field => toDraft(latest.value)[field] !== target[field])) { setNotice({ kind: 'error', text: t('resetUnexpected') }); return; }
+              setDraft(target); setBase(target); setBaseRevision(latest.revision); setInvalid(null);
+              setBusy(false); setResetPreview(null); setNotice({ kind: 'success', text: t('resetDone') });
+            } catch (_) { if (mounted.current) setNotice({ kind: 'error', text: t('resetUnexpected') }); }
+            finally { if (mounted.current) setBusy(false); }
+          };
           const changeKey = async remove => {
             if (keyDisabled) return;
+            if (!remove && keyOwner !== draft.provider) return;
             if (!remove && !key.trim()) { setKeyNotice({ kind: 'error', text: t('blankKey') }); return; }
             const ref = refs[draft.provider];
             setCredentialBusy(true); setKeyNotice(null);
@@ -217,6 +266,13 @@ window.__ModuleLoader__.load({
               await refreshCredentials();
             } catch (_) { if (mounted.current) setKeyNotice({ kind: 'error', text: t('keyFailed') }); }
             finally { if (mounted.current) setCredentialBusy(false); }
+          };
+          const resetFieldLabel = field => {
+            const labels = { provider: 'provider', maxResults: 'count', googleCx: 'googleCx', iflowBaseUrl: 'iflowUrl', bingBaseUrl: 'bingUrl', bingRssBaseUrl: 'rssUrl', jinaFetchBaseUrl: 'fetchUrl', tinyfishFetchBaseUrl: 'fetchUrl' };
+            if (field === 'jinaFetchBaseUrl' || field === 'tinyfishFetchBaseUrl') return `${field === 'jinaFetchBaseUrl' ? 'Jina' : 'TinyFish'} · ${t('fetchUrl')}`;
+            if (labels[field]) return t(labels[field]);
+            const owner = Object.keys(providers).find(id => fieldFor(id) === field || anonymousField(id) === field);
+            return owner ? `${providers[owner][0]} · ${t(field === anonymousField(owner) ? 'anonymous' : 'providerUrl')}` : field;
           };
           const row = (id, label, hint, control) => h('div', { className: 'ss-row' }, h('div', { className: 'ss-copy' }, h('label', { className: 'ss-label', htmlFor: id }, label), hint && h('p', { className: 'ss-hint', id: `${id}-hint` }, hint)), h('div', { className: 'ss-control' }, control));
           const urlField = draft.provider === 'iflow' ? 'iflowBaseUrl' : rss ? 'bingRssBaseUrl' : draft.provider === 'bing' ? 'bingBaseUrl' : fieldFor(draft.provider);
@@ -242,7 +298,7 @@ window.__ModuleLoader__.load({
                   fetchField && row('ss-fetch-url', t('fetchUrl'), t('urlHint'), h('input', { id: 'ss-fetch-url', type: 'url', spellCheck: false, autoComplete: 'off', required: true, value: draft[fetchField], onChange: e => edit(fetchField, e.target.value), disabled, 'aria-describedby': 'ss-fetch-url-hint', 'aria-invalid': invalid === fetchField })),
                   row('ss-count', t('count'), t('countHint'), h('input', { id: 'ss-count', type: 'number', min: 1, max: 50, step: 1, inputMode: 'numeric', required: true, value: draft.maxResults, onChange: e => edit('maxResults', e.target.value), disabled, 'aria-describedby': 'ss-count-hint', 'aria-invalid': invalid === 'maxResults' }))),
                 feedback(notice, 'ss-settings-feedback'),
-                h('div', { className: 'ss-actions' }, dirty && h('span', { className: 'ss-hint' }, t('unsaved')), h('button', { type: 'button', disabled: locked || (!dirty && !conflict), onClick: discard }, t('discard')), h('button', { type: 'submit', className: 'ss-primary', disabled: disabled || conflict || !dirty }, t(busy ? 'saving' : 'save'))))),
+                h('div', { className: 'ss-actions' }, dirty && h('span', { className: 'ss-hint' }, t('unsaved')), h('button', { type: 'button', ref: resetButton, disabled: disabled || conflict, onClick: openReset }, t('reset')), h('button', { type: 'button', disabled: locked || (!dirty && !conflict), onClick: discard }, t('discard')), h('button', { type: 'submit', className: 'ss-primary', disabled: disabled || conflict || !dirty }, t(busy ? 'saving' : 'save'))))),
             h('section', { className: 'ss-section', 'aria-labelledby': 'ss-key-title', 'aria-busy': credentialBusy },
               h('h3', { className: 'ss-title', id: 'ss-key-title' }, t('keySection')),
               h('div', { className: 'ss-panel' }, h('div', { className: 'ss-key-field' },
@@ -251,10 +307,19 @@ window.__ModuleLoader__.load({
                 !free && credentialState === 'loading' && h('p', { className: 'ss-hint', role: 'status' }, t('credentialLoading')),
                 !free && credentialState === 'error' && h('div', { className: 'ss-actions' }, h('p', { className: 'ss-inline-error', role: 'alert' }, t('credentialError')), h('button', { type: 'button', onClick: () => { void refreshCredentials(); }, disabled: locked }, t('retry'))),
                 !free && info && !info.writable && h('p', { className: 'ss-hint' }, t('keyReadOnly')),
-                h('input', { id: 'ss-api-key', type: 'password', autoComplete: 'new-password', spellCheck: false, value: key, placeholder: free ? '' : t(info?.configured ? 'keyConfiguredPlaceholder' : 'keyPlaceholder'), 'aria-describedby': 'ss-key-hint', onChange: e => { setKey(e.target.value); setKeyNotice(null); }, disabled: keyDisabled }),
-                !free && h('div', { className: 'ss-actions' }, h('button', { type: 'button', disabled: keyDisabled || !info?.configured, onClick: () => { void changeKey(true); } }, t('removeKey')), h('button', { type: 'button', disabled: keyDisabled || !key.trim(), onClick: () => { void changeKey(false); } }, t(credentialBusy ? 'saving' : 'saveKey'))),
+                key && keyOwner !== draft.provider && h('p', { className: 'ss-inline-error', role: 'status' }, t('keyOwnerMismatch')),
+                h('input', { id: 'ss-api-key', type: 'password', autoComplete: 'new-password', spellCheck: false, value: key, placeholder: free ? '' : t(info?.configured ? 'keyConfiguredPlaceholder' : 'keyPlaceholder'), 'aria-describedby': 'ss-key-hint', onChange: e => { setKey(e.target.value); setKeyOwner(draft.provider); setKeyNotice(null); }, disabled: keyDisabled }),
+                !free && h('div', { className: 'ss-actions' }, h('button', { type: 'button', disabled: keyDisabled || !info?.configured, onClick: () => { void changeKey(true); } }, t('removeKey')), h('button', { type: 'button', disabled: keyDisabled || !key.trim() || keyOwner !== draft.provider, onClick: () => { void changeKey(false); } }, t(credentialBusy ? 'saving' : 'saveKey'))),
                 feedback(keyNotice, 'ss-key-feedback')))),
-            h('section', { className: 'ss-section', 'aria-labelledby': 'ss-activation-title' }, h('h3', { className: 'ss-title', id: 'ss-activation-title' }, t('activationSection')), h('p', { className: 'ss-hint' }, t('activationHint')), !nativeFetch.includes(draft.provider) && h('p', { className: 'ss-hint' }, t('directFetch')))));
+            h('section', { className: 'ss-section', 'aria-labelledby': 'ss-activation-title' }, h('h3', { className: 'ss-title', id: 'ss-activation-title' }, t('activationSection')), h('p', { className: 'ss-hint' }, t('activationHint')), !nativeFetch.includes(draft.provider) && h('p', { className: 'ss-hint' }, t('directFetch'))),
+            resetPreview && h('dialog', { ref: dialogRef, className: 'ss-dialog', 'aria-labelledby': 'ss-reset-title', 'aria-describedby': 'ss-reset-explain ss-reset-keys', onCancel: e => { e.preventDefault(); if (!busy) setResetPreview(null); }, onClick: e => { if (e.target === e.currentTarget && !busy) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) setResetPreview(null); } } },
+              h('h3', { id: 'ss-reset-title' }, t('resetTitle')),
+              h('p', { className: 'ss-hint', id: 'ss-reset-explain' }, t('resetExplain')),
+              h('p', { className: 'ss-hint', id: 'ss-reset-keys' }, t('resetKeys')),
+              (() => { const target = toDraft(schemaDefaults); const fields = Object.keys(schemaDefaults).filter(field => resetPreview.saved[field] !== target[field] || resetPreview.draft[field] !== target[field]); const show = (value, field) => value === '' ? t('empty') : typeof value === 'boolean' ? t(value ? 'resetOn' : 'resetOff') : field === 'provider' ? (value === 'iflow' ? 'iFlow' : value === 'bing-rss' ? 'Bing RSS' : value === 'bing' ? 'Bing Legacy' : providers[value]?.[0] || String(value)) : String(value); return fields.length ? h('ul', { className: 'ss-diffs' }, ...fields.map(field => h('li', { key: field }, h('strong', null, resetFieldLabel(field)), h('div', null, `${t('resetSaved')}: ${show(resetPreview.saved[field], field)}`), resetPreview.draft[field] !== resetPreview.saved[field] && h('div', null, `${t('resetDraft')}: ${show(resetPreview.draft[field], field)}`), h('div', null, `${t('resetAfter')}: ${show(target[field], field)}`)))) : h('p', { className: 'ss-hint' }, t('resetNone')); })(),
+              snapshot.revision !== resetPreview.revision && h('p', { className: 'ss-feedback ss-error', role: 'alert' }, t('resetChanged')),
+              feedback(notice, 'ss-reset-feedback'),
+              h('div', { className: 'ss-actions' }, h('button', { type: 'button', autoFocus: true, disabled: busy, onClick: () => setResetPreview(null) }, t('resetCancel')), h('button', { type: 'button', className: 'ss-primary', disabled: busy || !snapshot.writable || snapshot.revision !== resetPreview.revision, onClick: () => { void restoreDefaults(); } }, t(busy ? 'saving' : 'resetConfirm'))))));
         }
         ctx.slots.inject('settings.section', () => ctx.slots.register({ name: 'settings.section', id: 'sub-search', order: 100, label: () => t('title'), locale: NS }, Section));
       },
