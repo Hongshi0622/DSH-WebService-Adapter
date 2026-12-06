@@ -16,7 +16,7 @@ By Matcha.
 > 本列表中使用「+」代表支持，「-」代表不支持  
 
 | Provider | Base URL | Web Search | Web Fetch | Free to use | Notes |
-|:---:|:---:|:---:|:---:|:---|:---:|
+|:---:|:---:|:---:|:---:|:---:|:---:|
 | iFlow | [https://platform.iflow.cn](https://platform.iflow.cn) | + | + | + | 可试用。注册赠送 100 积分；需 API Key。搜索和抓取消耗不同积分。 |
 | Bing RSS | [https://www.bing.com](https://www.bing.com) | + | - | + | 免 Key。在 Bing 下开启免费模式；可能返回空结果，使用受微软条款限制。抓取回退本机 HTTP。 |
 | Bing Legacy | [https://api.bing.microsoft.com](https://api.bing.microsoft.com) | + | - | - | 官方接口不可用。微软旧版 API 已停用；保留此模式仅用于自定义兼容代理，需 Key。 |
